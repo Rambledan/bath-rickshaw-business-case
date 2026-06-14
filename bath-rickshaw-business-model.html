@@ -1,0 +1,693 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>Bath Rickshaw Business Model Dashboard</title>
+<script src="https://cdnjs.cloudflare.com/ajax/libs/Chart.js/4.4.1/chart.umd.min.js"></script>
+<style>
+  :root {
+    --green: #1f6e43;
+    --green-light: #e8f3ec;
+    --blue: #1d4e89;
+    --blue-light: #e9f0f8;
+    --gold: #8a6d1f;
+    --gold-light: #fdf6e3;
+    --grey: #5a6068;
+    --bg: #f7f8f9;
+    --card: #ffffff;
+    --border: #e1e4e8;
+    --text: #222831;
+    --warn-bg: #fff8e6;
+    --warn-border: #f0c36d;
+  }
+  * { box-sizing: border-box; }
+  body {
+    font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, Helvetica, Arial, sans-serif;
+    background: var(--bg);
+    color: var(--text);
+    margin: 0;
+    padding: 24px;
+    line-height: 1.5;
+  }
+  h1 { font-size: 24px; margin: 0 0 4px; }
+  h2 { font-size: 17px; margin: 0 0 12px; }
+  h3 { font-size: 14px; margin: 0 0 8px; color: var(--grey); text-transform: uppercase; letter-spacing: 0.04em; }
+  .subtitle { color: var(--grey); margin: 0 0 20px; font-size: 14px; }
+  .layout {
+    display: grid;
+    grid-template-columns: 340px 1fr;
+    gap: 20px;
+    align-items: start;
+  }
+  @media (max-width: 900px) {
+    .layout { grid-template-columns: 1fr; }
+  }
+  .card {
+    background: var(--card);
+    border: 1px solid var(--border);
+    border-radius: 10px;
+    padding: 18px;
+    margin-bottom: 16px;
+  }
+  .field {
+    margin-bottom: 12px;
+  }
+  .field label {
+    display: flex;
+    justify-content: space-between;
+    font-size: 13px;
+    margin-bottom: 4px;
+    font-weight: 500;
+  }
+  .field label .val {
+    font-weight: 700;
+    color: var(--green);
+  }
+  .field input[type="range"] {
+    width: 100%;
+    accent-color: var(--green);
+  }
+  .field .hint {
+    font-size: 11px;
+    color: var(--grey);
+    margin-top: 2px;
+  }
+  .toggle-row {
+    display: flex;
+    gap: 8px;
+    margin-bottom: 12px;
+  }
+  .toggle-row button {
+    flex: 1;
+    padding: 8px;
+    border: 1px solid var(--border);
+    background: #fff;
+    border-radius: 6px;
+    cursor: pointer;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--grey);
+  }
+  .toggle-row button.active {
+    background: var(--green);
+    color: #fff;
+    border-color: var(--green);
+  }
+  .toggle-row button.active.gold {
+    background: var(--gold);
+    border-color: var(--gold);
+  }
+  .results-grid {
+    display: grid;
+    grid-template-columns: 1fr 1fr;
+    gap: 16px;
+  }
+  @media (max-width: 700px) {
+    .results-grid { grid-template-columns: 1fr; }
+  }
+  .model-card { border-radius: 10px; padding: 18px; border: 1px solid var(--border); }
+  .model-card.lease { background: var(--blue-light); border-color: #c7d9ee; }
+  .model-card.owner { background: var(--green-light); border-color: #c5e2d1; }
+  .model-card h2 { display: flex; align-items: center; gap: 8px; }
+  .badge {
+    font-size: 10px;
+    text-transform: uppercase;
+    letter-spacing: 0.05em;
+    padding: 2px 8px;
+    border-radius: 100px;
+    background: rgba(0,0,0,0.06);
+    color: var(--grey);
+    font-weight: 700;
+  }
+  table { width: 100%; border-collapse: collapse; font-size: 13px; margin-top: 6px; }
+  table th, table td { text-align: left; padding: 5px 4px; border-bottom: 1px solid rgba(0,0,0,0.06); }
+  table th { font-weight: 600; color: var(--grey); }
+  table td.num, table th.num { text-align: right; font-variant-numeric: tabular-nums; }
+  .table-scroll { max-height: 280px; overflow-y: auto; }
+  .big-number { font-size: 26px; font-weight: 800; margin: 2px 0 0; }
+  .big-number.neg { color: #b3261e; }
+  .label-small { font-size: 12px; color: var(--grey); }
+  .section-gap { margin-top: 18px; }
+  .chart-wrap { position: relative; height: 280px; }
+  .notes {
+    background: var(--warn-bg);
+    border: 1px solid var(--warn-border);
+    border-radius: 10px;
+    padding: 14px 16px;
+    font-size: 13px;
+    margin-top: 16px;
+  }
+  .notes h3 { color: #8a6d1f; }
+  .notes ul { margin: 6px 0 0; padding-left: 20px; }
+  .notes li { margin-bottom: 4px; }
+  .pill-row { display: flex; gap: 10px; flex-wrap: wrap; margin-top: 10px;}
+  .pill {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 8px;
+    padding: 8px 12px;
+    font-size: 12px;
+    flex: 1;
+    min-width: 120px;
+  }
+  .pill .pv { font-size: 16px; font-weight: 700; display:block; margin-top:2px; }
+  .reset-btn {
+    background: #fff;
+    border: 1px solid var(--border);
+    border-radius: 6px;
+    padding: 8px 12px;
+    font-size: 12px;
+    font-weight: 600;
+    color: var(--grey);
+    cursor: pointer;
+    width: 100%;
+    margin-top: 4px;
+  }
+  .reset-btn:hover { background: #f0f0f0; }
+  .tour-card { background: var(--gold-light); border-color: #ecd9a0; }
+</style>
+</head>
+<body>
+
+<h1>🚲 Bath Rickshaw Business — Model Comparison Dashboard</h1>
+<p class="subtitle">Adjust the assumptions on the left to test different setups. Two models are compared side by side: <strong>Leasing (rent rickshaws to self-employed riders)</strong> vs <strong>Owner-Operator (you run tours, employ/contract crew)</strong>. Now includes multi-year projections, advertising revenue, and premium "Bath Tours".</p>
+
+<div class="layout">
+  <!-- CONTROLS -->
+  <div>
+    <div class="card">
+      <h3>Fleet & Investment</h3>
+      <div class="field">
+        <label>Number of rickshaws <span class="val" id="v_fleetSize">3</span></label>
+        <input type="range" id="fleetSize" min="1" max="10" step="1" value="3">
+        <div class="hint">Each rickshaw is an electric-assist pedicab (e.g. Cycles Maximus, hand-built in Bath)</div>
+      </div>
+      <div class="field">
+        <label>Cost per rickshaw (£) <span class="val" id="v_vehicleCost">4,995</span></label>
+        <input type="range" id="vehicleCost" min="3000" max="15000" step="50" value="4995">
+        <div class="hint">Cycles Maximus electric pedicab ≈ £4,995 (base + electric-assist motor); premium/custom electric rickshaws can run up to ~£15k</div>
+      </div>
+      <div class="field">
+        <label>Livery / branding per rickshaw (£) <span class="val" id="v_liveryCost">150</span></label>
+        <input type="range" id="liveryCost" min="0" max="500" step="10" value="150">
+      </div>
+      <div class="field">
+        <label>Spares, tools & launch kit (£, one-off) <span class="val" id="v_sparesKit">600</span></label>
+        <input type="range" id="sparesKit" min="0" max="2000" step="50" value="600">
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Projection Period</h3>
+      <div class="field">
+        <label>Years to project <span class="val" id="v_numYears">5</span></label>
+        <input type="range" id="numYears" min="3" max="10" step="1" value="5">
+      </div>
+      <div class="field">
+        <label>Steady annual growth, Year 4 onwards (%) <span class="val" id="v_steadyGrowth">5</span></label>
+        <input type="range" id="steadyGrowth" min="0" max="30" step="1" value="5">
+        <div class="hint">Applied after the Year 2 / Year 3 growth phases below, for as long as the projection runs</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Annual Running Costs (per rickshaw)</h3>
+      <div class="field">
+        <label>Insurance — public liability (£/yr) <span class="val" id="v_insurance">650</span></label>
+        <input type="range" id="insurance" min="200" max="1500" step="25" value="650">
+        <div class="hint">Specialist pedicab cover (£5m public liability) — get a real quote before committing</div>
+      </div>
+      <div class="field">
+        <label>Maintenance & tyres (£/yr) <span class="val" id="v_maintenance">400</span></label>
+        <input type="range" id="maintenance" min="100" max="1000" step="25" value="400">
+      </div>
+      <div class="field">
+        <label>Charging / electricity (£/yr) <span class="val" id="v_charging">60</span></label>
+        <input type="range" id="charging" min="0" max="200" step="10" value="60">
+      </div>
+      <div class="field">
+        <label>Licensing fee per vehicle (£/yr) <span class="val" id="v_licensing">250</span></label>
+        <input type="range" id="licensing" min="0" max="600" step="10" value="250">
+        <div class="hint">Outside London, pedicabs <em>can</em> be licensed as Hackney Carriages by the council — confirm B&NES's actual fee and stance before launch</div>
+      </div>
+      <div class="field">
+        <label>Storage / depot (£/yr, total) <span class="val" id="v_storage">1,200</span></label>
+        <input type="range" id="storage" min="0" max="4000" step="100" value="1200">
+      </div>
+      <div class="field">
+        <label>Marketing & website (£/yr, total) <span class="val" id="v_marketing">600</span></label>
+        <input type="range" id="marketing" min="0" max="3000" step="50" value="600">
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>📣 Advertising Revenue</h3>
+      <div class="field">
+        <label>Ad revenue per rickshaw per year (£) <span class="val" id="v_adRevenue">300</span></label>
+        <input type="range" id="adRevenue" min="0" max="1500" step="50" value="300">
+        <div class="hint">Selling ad space on the back/side panels of each rickshaw (local businesses, tourism partners). Set to 0 if not pursuing this. Applies to both models — you own the rickshaws either way.</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Leasing Model Settings</h3>
+      <div class="field">
+        <label>Weekly lease fee charged to rider (£) <span class="val" id="v_leaseFee">90</span></label>
+        <input type="range" id="leaseFee" min="40" max="200" step="5" value="90">
+        <div class="hint">London precedent ≈ £60/wk; rider keeps 100% of fares they earn</div>
+      </div>
+      <div class="field">
+        <label>Weeks per year each rickshaw is leased out <span class="val" id="v_leaseWeeks">42</span></label>
+        <input type="range" id="leaseWeeks" min="10" max="52" step="1" value="42">
+        <div class="hint">Allows for downtime, maintenance & off-season gaps</div>
+      </div>
+    </div>
+
+    <div class="card">
+      <h3>Owner-Operator Model Settings</h3>
+      <div class="field">
+        <label>Standard fare per ride (£) <span class="val" id="v_avgFare">15</span></label>
+        <input type="range" id="avgFare" min="5" max="40" step="1" value="15">
+        <div class="hint">Based on a ~£5 base fare + per-minute rate, similar to London's pedicab fare cap</div>
+      </div>
+      <div class="field">
+        <label>Total rides per rickshaw per operating day <span class="val" id="v_ridesPerDay">6</span></label>
+        <input type="range" id="ridesPerDay" min="1" max="20" step="1" value="6">
+        <div class="hint">Mix of standard rides + any premium tours below</div>
+      </div>
+      <div class="field">
+        <label>Operating days per year (per rickshaw) <span class="val" id="v_operatingDays">270</span></label>
+        <input type="range" id="operatingDays" min="100" max="365" step="5" value="270">
+        <div class="hint">Bath's tourist season + weekends/events — fewer days than calendar year due to weather</div>
+      </div>
+      <h3 class="section-gap">Crew Pay</h3>
+      <div class="toggle-row">
+        <button id="payHourly" class="active">Hourly wage</button>
+        <button id="payCommission">Commission %</button>
+      </div>
+      <div class="field" id="hourlyFields">
+        <label>Hourly wage (£/hr) <span class="val" id="v_hourlyWage">12.71</span></label>
+        <input type="range" id="hourlyWage" min="8" max="20" step="0.01" value="12.71">
+        <div class="hint">2026 National Living Wage (21+) = £12.71/hr. Plus ~15% employer NI/on-costs applied automatically.</div>
+        <label class="section-gap">Hours per rickshaw per operating day <span class="val" id="v_hoursPerDay">6</span></label>
+        <input type="range" id="hoursPerDay" min="2" max="10" step="0.5" value="6">
+      </div>
+      <div class="field" id="commissionFields" style="display:none;">
+        <label>Crew commission (% of fare revenue) <span class="val" id="v_commission">50</span></label>
+        <input type="range" id="commission" min="0" max="80" step="5" value="50">
+        <div class="hint">Common self-employed split: crew keep a % of takings instead of a wage</div>
+      </div>
+    </div>
+
+    <div class="card tour-card">
+      <h3>🏛 Premium "Bath Tours"</h3>
+      <div class="toggle-row">
+        <button id="tourOff" class="active">Off</button>
+        <button id="tourOn">On</button>
+      </div>
+      <div id="tourFields" style="display:none;">
+        <div class="field">
+          <label>Premium guided tour price (£/ride) <span class="val" id="v_tourPrice">35</span></label>
+          <input type="range" id="tourPrice" min="15" max="80" step="5" value="35">
+          <div class="hint">e.g. a 45-60 min guided historical tour around Bath's sights — priced above a standard point-to-point fare</div>
+        </div>
+        <div class="field">
+          <label>Of the total rides/day, how many are premium tours? <span class="val" id="v_tourRidesPerDay">2</span></label>
+          <input type="range" id="tourRidesPerDay" min="0" max="20" step="1" value="2">
+          <div class="hint">Capped at "total rides per day" above — these replace standard-fare rides, not add to them</div>
+        </div>
+      </div>
+      <div class="hint" id="tourNote" style="margin-top:6px;">Applies to the Owner-Operator model only — leased riders set their own offering.</div>
+    </div>
+
+    <div class="card">
+      <h3>Year 2 / Year 3 Growth & Inflation</h3>
+      <div class="field">
+        <label>Revenue growth, Year 2 (%) <span class="val" id="v_growth2">15</span></label>
+        <input type="range" id="growth2" min="0" max="50" step="5" value="15">
+      </div>
+      <div class="field">
+        <label>Revenue growth, Year 3 (%) <span class="val" id="v_growth3">10</span></label>
+        <input type="range" id="growth3" min="0" max="50" step="5" value="10">
+      </div>
+      <div class="field">
+        <label>Cost inflation per year (%) <span class="val" id="v_inflation">3</span></label>
+        <input type="range" id="inflation" min="0" max="15" step="1" value="3">
+      </div>
+      <button class="reset-btn" id="resetBtn">Reset to defaults</button>
+    </div>
+  </div>
+
+  <!-- RESULTS -->
+  <div>
+    <div class="card">
+      <h3>Upfront Investment (same for both models — you own the rickshaws either way)</h3>
+      <div class="pill-row">
+        <div class="pill">Rickshaws + livery<span class="pv" id="r_vehicleTotal">£0</span></div>
+        <div class="pill">Spares & launch kit<span class="pv" id="r_spares">£0</span></div>
+        <div class="pill">Total upfront investment<span class="pv" id="r_totalInvestment">£0</span></div>
+      </div>
+    </div>
+
+    <div class="results-grid">
+      <div class="model-card lease">
+        <h2>Leasing model <span class="badge">You = landlord</span></h2>
+        <p class="label-small">You buy the rickshaws and rent them to self-employed riders for a flat weekly fee. Riders keep 100% of the fares they earn and arrange their own bookings. You also keep any advertising revenue from the rickshaw panels.</p>
+        <div class="table-scroll">
+        <table>
+          <thead><tr><th>Year</th><th class="num">Lease revenue</th><th class="num">Ad revenue</th><th class="num">Running costs</th><th class="num">Net profit</th></tr></thead>
+          <tbody id="L_tbody"></tbody>
+        </table>
+        </div>
+        <div class="section-gap">
+          <span class="label-small">Cumulative profit (over full projection)</span>
+          <p class="big-number" id="L_cumulative">£0</p>
+          <span class="label-small" id="L_payback">—</span>
+        </div>
+      </div>
+
+      <div class="model-card owner">
+        <h2>Owner-Operator model <span class="badge">You = operator</span></h2>
+        <p class="label-small">You own the rickshaws, run the rides/tours yourself, employ or contract a cycling crew, and keep all fare + advertising revenue after paying crew and costs.</p>
+        <div class="table-scroll">
+        <table>
+          <thead><tr><th>Year</th><th class="num">Fare revenue</th><th class="num">Ad revenue</th><th class="num">Crew + running costs</th><th class="num">Net profit</th></tr></thead>
+          <tbody id="O_tbody"></tbody>
+        </table>
+        </div>
+        <div class="section-gap">
+          <span class="label-small">Cumulative profit (over full projection)</span>
+          <p class="big-number" id="O_cumulative">£0</p>
+          <span class="label-small" id="O_payback">—</span>
+        </div>
+      </div>
+    </div>
+
+    <div class="card section-gap">
+      <h3>Cumulative Profit Over Time (after upfront investment)</h3>
+      <div class="chart-wrap"><canvas id="profitChart"></canvas></div>
+    </div>
+
+    <div class="card">
+      <h3>Year 1 Revenue & Cost Breakdown (per model)</h3>
+      <div class="chart-wrap"><canvas id="costChart"></canvas></div>
+    </div>
+
+    <div class="notes">
+      <h3>⚠ Things to check before you commit</h3>
+      <ul>
+        <li><strong>Licensing:</strong> Outside London, pedicabs can legally be licensed as Hackney Carriages by the local council, though it's rare in practice. Contact Bath & North East Somerset Council's licensing team directly to confirm whether a licence is required/available and what it costs — the figure here is an estimate.</li>
+        <li><strong>Insurance:</strong> You'll need specialist pedicab/rickshaw public liability cover (ideally £5m). Get quotes from specialist insurers (e.g. firms that already insure London pedicabs) — the figure here is a placeholder.</li>
+        <li><strong>Crew employment status:</strong> "Hourly wage" assumes employed/PAYE crew (National Living Wage + employer NI). "Commission" assumes self-employed riders keeping a share of takings — check HMRC status rules either way.</li>
+        <li><strong>Seasonality:</strong> Bath's tourist trade is heavily skewed to summer, weekends, and the Christmas Market. "Operating days" and "lease weeks" should reflect realistic usage, not 365 days.</li>
+        <li><strong>Advertising revenue:</strong> This is speculative until you've actually sold space — treat the default as a placeholder and adjust once you have real interest from local advertisers.</li>
+        <li><strong>Bath Tours:</strong> Premium guided tours assume your crew can also act as tour guides (local knowledge/training). This may need additional training cost not currently modelled.</li>
+        <li><strong>Hybrid model:</strong> Many real operators run a mix — some rickshaws leased out, others owner-operated for tours/events. You can approximate this by running the dashboard twice with a split fleet size.</li>
+      </ul>
+    </div>
+  </div>
+</div>
+
+<script>
+const sliderIds = ['fleetSize','vehicleCost','liveryCost','sparesKit','numYears','steadyGrowth','insurance','maintenance','charging','licensing','storage','marketing','adRevenue','leaseFee','leaseWeeks','avgFare','ridesPerDay','operatingDays','hourlyWage','hoursPerDay','commission','tourPrice','tourRidesPerDay','growth2','growth3','inflation'];
+const defaults = {fleetSize:3,vehicleCost:4995,liveryCost:150,sparesKit:600,numYears:5,steadyGrowth:5,insurance:650,maintenance:400,charging:60,licensing:250,storage:1200,marketing:600,adRevenue:300,leaseFee:90,leaseWeeks:42,avgFare:15,ridesPerDay:6,operatingDays:270,hourlyWage:12.71,hoursPerDay:6,commission:50,tourPrice:35,tourRidesPerDay:2,growth2:15,growth3:10,inflation:3};
+let payMode = 'hourly';
+let toursEnabled = false;
+
+let profitChart, costChart;
+
+function fmt(n) {
+  const sign = n < 0 ? '-' : '';
+  return sign + '£' + Math.round(Math.abs(n)).toLocaleString('en-GB');
+}
+
+function getVals() {
+  const v = {};
+  sliderIds.forEach(id => {
+    const el = document.getElementById(id);
+    v[id] = parseFloat(el.value);
+  });
+  return v;
+}
+
+function updateLabels(v) {
+  sliderIds.forEach(id => {
+    const el = document.getElementById('v_' + id);
+    if (!el) return;
+    if (id === 'hourlyWage') el.textContent = v[id].toFixed(2);
+    else el.textContent = v[id].toLocaleString('en-GB');
+  });
+}
+
+function growthMultipliers(v) {
+  const m = [1]; // index 0 = year 1
+  for (let y = 2; y <= v.numYears; y++) {
+    if (y === 2) m.push(m[m.length-1] * (1 + v.growth2/100));
+    else if (y === 3) m.push(m[m.length-1] * (1 + v.growth3/100));
+    else m.push(m[m.length-1] * (1 + v.steadyGrowth/100));
+  }
+  return m;
+}
+
+function calcRunningCostPerVehicle(v, year, inflMult) {
+  return (v.insurance + v.maintenance + v.charging + v.licensing) * inflMult;
+}
+
+function calcSharedAnnualCosts(v, inflMult) {
+  return (v.storage + v.marketing) * inflMult;
+}
+
+function compute() {
+  const v = getVals();
+  updateLabels(v);
+
+  // clamp tour rides to total rides
+  const tourEl = document.getElementById('tourRidesPerDay');
+  if (parseFloat(tourEl.max) !== v.ridesPerDay) {
+    tourEl.max = v.ridesPerDay;
+    if (v.tourRidesPerDay > v.ridesPerDay) {
+      tourEl.value = v.ridesPerDay;
+      v.tourRidesPerDay = v.ridesPerDay;
+      document.getElementById('v_tourRidesPerDay').textContent = v.tourRidesPerDay;
+    }
+  }
+
+  // Investment
+  const vehicleTotal = v.fleetSize * (v.vehicleCost + v.liveryCost);
+  const totalInvestment = vehicleTotal + v.sparesKit;
+  document.getElementById('r_vehicleTotal').textContent = fmt(vehicleTotal);
+  document.getElementById('r_spares').textContent = fmt(v.sparesKit);
+  document.getElementById('r_totalInvestment').textContent = fmt(totalInvestment);
+
+  const growthMult = growthMultipliers(v);
+  const numYears = v.numYears;
+
+  // --- LEASING MODEL ---
+  let leaseCumulative = -totalInvestment;
+  let leaseNets = [];
+  const lRows = [];
+  for (let y = 1; y <= numYears; y++) {
+    const inflMult = Math.pow(1 + v.inflation/100, y - 1);
+    const leaseRev = v.fleetSize * v.leaseFee * v.leaseWeeks * growthMult[y-1];
+    const adRev = v.fleetSize * v.adRevenue * growthMult[y-1];
+    const runningCost = v.fleetSize * calcRunningCostPerVehicle(v, y, inflMult) + calcSharedAnnualCosts(v, inflMult);
+    const net = leaseRev + adRev - runningCost;
+    leaseNets.push(net);
+    leaseCumulative += net;
+    lRows.push({y, leaseRev, adRev, runningCost, net});
+  }
+
+  // --- OWNER-OPERATOR MODEL ---
+  let ownerCumulative = -totalInvestment;
+  let ownerNets = [];
+  const oRows = [];
+  const standardRidesPerDay = toursEnabled ? Math.max(0, v.ridesPerDay - v.tourRidesPerDay) : v.ridesPerDay;
+  const tourRidesPerDay = toursEnabled ? v.tourRidesPerDay : 0;
+  for (let y = 1; y <= numYears; y++) {
+    const inflMult = Math.pow(1 + v.inflation/100, y - 1);
+    const dailyRevPerRickshaw = standardRidesPerDay * v.avgFare + tourRidesPerDay * v.tourPrice;
+    const fareRev = v.fleetSize * dailyRevPerRickshaw * v.operatingDays * growthMult[y-1];
+    const adRev = v.fleetSize * v.adRevenue * growthMult[y-1];
+    let crewCost;
+    if (payMode === 'hourly') {
+      const wage = v.hourlyWage * inflMult;
+      crewCost = v.fleetSize * v.hoursPerDay * wage * v.operatingDays * growthMult[y-1] * 1.15; // +15% employer on-costs
+    } else {
+      crewCost = fareRev * (v.commission/100);
+    }
+    const runningCost = v.fleetSize * calcRunningCostPerVehicle(v, y, inflMult) + calcSharedAnnualCosts(v, inflMult);
+    const totalCost = crewCost + runningCost;
+    const net = fareRev + adRev - totalCost;
+    ownerNets.push(net);
+    ownerCumulative += net;
+    oRows.push({y, fareRev, adRev, totalCost, net});
+  }
+
+  // Render tables
+  document.getElementById('L_tbody').innerHTML = lRows.map(r => `
+    <tr><td>Year ${r.y}</td><td class="num">${fmt(r.leaseRev)}</td><td class="num">${fmt(r.adRev)}</td><td class="num">${fmt(r.runningCost)}</td>
+    <td class="num" style="color:${r.net >= 0 ? 'inherit' : '#b3261e'}">${fmt(r.net)}</td></tr>`).join('');
+
+  document.getElementById('O_tbody').innerHTML = oRows.map(r => `
+    <tr><td>Year ${r.y}</td><td class="num">${fmt(r.fareRev)}</td><td class="num">${fmt(r.adRev)}</td><td class="num">${fmt(r.totalCost)}</td>
+    <td class="num" style="color:${r.net >= 0 ? 'inherit' : '#b3261e'}">${fmt(r.net)}</td></tr>`).join('');
+
+  const lCumEl = document.getElementById('L_cumulative');
+  lCumEl.textContent = fmt(leaseCumulative);
+  lCumEl.className = 'big-number' + (leaseCumulative < 0 ? ' neg' : '');
+
+  const oCumEl = document.getElementById('O_cumulative');
+  oCumEl.textContent = fmt(ownerCumulative);
+  oCumEl.className = 'big-number' + (ownerCumulative < 0 ? ' neg' : '');
+
+  document.getElementById('L_payback').textContent = paybackText(totalInvestment, leaseNets);
+  document.getElementById('O_payback').textContent = paybackText(totalInvestment, ownerNets);
+
+  // Charts
+  drawProfitChart(totalInvestment, leaseNets, ownerNets);
+  drawCostChart(v, lRows[0], oRows[0]);
+}
+
+function paybackText(investment, nets) {
+  let cum = -investment;
+  for (let y = 0; y < nets.length; y++) {
+    const prev = cum;
+    cum += nets[y];
+    if (cum >= 0) {
+      const fraction = nets[y] !== 0 ? -prev / nets[y] : 0;
+      const months = Math.round((y + fraction) * 12);
+      if (months <= 0) return 'Pays back investment immediately';
+      return 'Pays back initial investment in ~' + months + ' months';
+    }
+  }
+  return 'Does not pay back investment within the ' + nets.length + '-year projection at these settings';
+}
+
+function drawProfitChart(investment, leaseNets, ownerNets) {
+  const labels = ['Start'];
+  for (let y = 1; y <= leaseNets.length; y++) labels.push('Year ' + y);
+  const leaseData = [-investment];
+  const ownerData = [-investment];
+  leaseNets.forEach(n => leaseData.push(leaseData[leaseData.length-1] + n));
+  ownerNets.forEach(n => ownerData.push(ownerData[ownerData.length-1] + n));
+
+  const ctx = document.getElementById('profitChart');
+  if (profitChart) profitChart.destroy();
+  profitChart = new Chart(ctx, {
+    type: 'line',
+    data: {
+      labels: labels,
+      datasets: [
+        { label: 'Leasing model', data: leaseData, borderColor: '#1d4e89', backgroundColor: 'rgba(29,78,137,0.08)', tension: 0.2, fill: true },
+        { label: 'Owner-Operator model', data: ownerData, borderColor: '#1f6e43', backgroundColor: 'rgba(31,110,67,0.08)', tension: 0.2, fill: true }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        y: { ticks: { callback: v => '£' + v.toLocaleString('en-GB') } }
+      }
+    }
+  });
+}
+
+function drawCostChart(v, lRow, oRow) {
+  const ctx = document.getElementById('costChart');
+  if (costChart) costChart.destroy();
+
+  const standardRidesPerDay = toursEnabled ? Math.max(0, v.ridesPerDay - v.tourRidesPerDay) : v.ridesPerDay;
+  const tourRidesPerDay = toursEnabled ? v.tourRidesPerDay : 0;
+  const standardFareRev = v.fleetSize * standardRidesPerDay * v.avgFare * v.operatingDays;
+  const tourFareRev = v.fleetSize * tourRidesPerDay * v.tourPrice * v.operatingDays;
+
+  const ownerCrewCost = oRow.totalCost - (v.fleetSize * calcRunningCostPerVehicle(v, 1, 1) + calcSharedAnnualCosts(v, 1));
+  const leaseRunning = lRow.runningCost;
+  const ownerRunning = v.fleetSize * calcRunningCostPerVehicle(v, 1, 1) + calcSharedAnnualCosts(v, 1);
+
+  costChart = new Chart(ctx, {
+    type: 'bar',
+    data: {
+      labels: ['Leasing model', 'Owner-Operator model'],
+      datasets: [
+        // Revenue stack
+        { label: 'Lease / standard fare revenue', data: [lRow.leaseRev, standardFareRev], backgroundColor: '#1f6e43', stack: 'revenue' },
+        { label: 'Premium tour revenue', data: [0, tourFareRev], backgroundColor: '#c9a227', stack: 'revenue' },
+        { label: 'Advertising revenue', data: [lRow.adRev, oRow.adRev], backgroundColor: '#6fb98f', stack: 'revenue' },
+        // Cost stack (shown as negative so it visually separates from revenue)
+        { label: 'Vehicle running costs', data: [-leaseRunning, -ownerRunning], backgroundColor: '#9fb8d6', stack: 'costs' },
+        { label: 'Crew pay', data: [0, -Math.max(0, ownerCrewCost)], backgroundColor: '#e08585', stack: 'costs' }
+      ]
+    },
+    options: {
+      responsive: true,
+      maintainAspectRatio: false,
+      plugins: { legend: { position: 'bottom' } },
+      scales: {
+        y: { ticks: { callback: v => '£' + v.toLocaleString('en-GB') } }
+      }
+    }
+  });
+}
+
+// Wire up events
+sliderIds.forEach(id => {
+  document.getElementById(id).addEventListener('input', compute);
+});
+
+document.getElementById('payHourly').addEventListener('click', () => {
+  payMode = 'hourly';
+  document.getElementById('payHourly').classList.add('active');
+  document.getElementById('payCommission').classList.remove('active');
+  document.getElementById('hourlyFields').style.display = '';
+  document.getElementById('commissionFields').style.display = 'none';
+  compute();
+});
+document.getElementById('payCommission').addEventListener('click', () => {
+  payMode = 'commission';
+  document.getElementById('payCommission').classList.add('active');
+  document.getElementById('payHourly').classList.remove('active');
+  document.getElementById('hourlyFields').style.display = 'none';
+  document.getElementById('commissionFields').style.display = '';
+  compute();
+});
+
+document.getElementById('tourOff').addEventListener('click', () => {
+  toursEnabled = false;
+  document.getElementById('tourOff').classList.add('active');
+  document.getElementById('tourOn').classList.remove('active', 'gold');
+  document.getElementById('tourFields').style.display = 'none';
+  compute();
+});
+document.getElementById('tourOn').addEventListener('click', () => {
+  toursEnabled = true;
+  document.getElementById('tourOn').classList.add('active', 'gold');
+  document.getElementById('tourOff').classList.remove('active');
+  document.getElementById('tourFields').style.display = '';
+  compute();
+});
+
+document.getElementById('resetBtn').addEventListener('click', () => {
+  sliderIds.forEach(id => {
+    document.getElementById(id).value = defaults[id];
+  });
+  payMode = 'hourly';
+  document.getElementById('payHourly').classList.add('active');
+  document.getElementById('payCommission').classList.remove('active');
+  document.getElementById('hourlyFields').style.display = '';
+  document.getElementById('commissionFields').style.display = 'none';
+
+  toursEnabled = false;
+  document.getElementById('tourOff').classList.add('active');
+  document.getElementById('tourOn').classList.remove('active', 'gold');
+  document.getElementById('tourFields').style.display = 'none';
+
+  compute();
+});
+
+compute();
+</script>
+</body>
+</html>
